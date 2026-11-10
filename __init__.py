@@ -31,4 +31,4 @@ NODE_CLASS_MAPPINGS = {"OAILoadImage": OAILoadImage, **_SUB_MAPPINGS}
 
 NODE_DISPLAY_NAME_MAPPINGS = {"OAILoadImage": "OAI 图像加载组件", **_SUB_DISPLAY}
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

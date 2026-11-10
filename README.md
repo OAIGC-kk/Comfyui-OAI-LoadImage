@@ -7,11 +7,23 @@ OAI 系列媒体加载节点集合（ComfyUI 自定义节点），全部为空�
 
 | 节点 | 类名 | 输出 | 说明 |
 |---|---|---|---|
-| OAI 图像加载组件 | OAILoadImage | IMAGE | "不使用图片"占位符 + 图片上传按钮 |
-| OAI 视频加载组件 | OAILoadVideo | IMAGE, AUDIO | "不使用视频"占位符 + 视频上传按钮；视频无音轨时 audio 输出 None |
+| OAI 图像加载组件 | OAILoadImage | IMAGE | "不使用图片"占位符 + 图片上传按钮；支持等比缩放 |
+| OAI 视频加载组件 | OAILoadVideo | IMAGE, AUDIO | "不使用视频"占位符 + 视频上传按钮；视频无音轨时 audio 输出 None；支持等比缩放 |
 | OAI 音频加载组件 | OAILoadAudio | AUDIO | "不使用音频"占位符 + 音频上传按钮 |
 
 分类：`OAI/loaders`
+
+## 等比缩放
+
+图像与视频节点都有 `resize_mode` **二选一**，只生效选中的那一种（未选中的参数在界面上置灰）：
+
+| resize_mode | 生效参数 | 行为 |
+|---|---|---|
+| 按最长边限制（默认） | `max_size`（默认 1024） | 最长边超过上限才等比压缩；未超过原样传递，不做任何处理 |
+| 按倍数缩放 | `scale_by`（默认 1.0） | 按倍数等比放大或缩小 |
+
+- **OAI 图像加载组件**：另提供 `upscale_method`（nearest-exact / bilinear / area / bicubic / lanczos，默认 lanczos）。
+- **OAI 视频加载组件**：缩放发生在解码阶段（把目标宽度交给 VHS，高度按原比例推算），不会先把原始尺寸的整段帧解进内存；宽高由像素取整产生的最差比例偏差实测约 0.1%。
 
 ## 安装
 
@@ -39,6 +51,7 @@ OAI 系列媒体加载节点集合（ComfyUI 自定义节点），全部为空�
 
 - 视频/图片上传按钮由前端原生 WidgetSelect 组件支持（`video_upload` / `image_upload` 配置）。
 - 音频上传按钮需要前端扩展：本仓库 `web/oai_audio_upload.js` 会为 OAILoadAudio 注入音频预览控件和上传按钮（根 `__init__.py` 已声明 `WEB_DIRECTORY`，请勿删除 `web/` 目录）。
+- `web/oai_resize_mode.js` 负责缩放方式的联动：切换 `resize_mode` 时把未选中的参数置灰。
 
 ## 使用场景
 
@@ -49,4 +62,5 @@ OAI 系列媒体加载节点集合（ComfyUI 自定义节点），全部为空�
 
 ## 版本
 
+- v1.2.0：图像与视频加载组件新增等比缩放（`resize_mode` 二选一：按最长边限制 / 按倍数缩放；视频在解码期缩放）
 - v1.1.0：新增 OAI 视频加载组件、OAI 音频加载组件（含上传按钮与 ComfyUI 0.30 兼容）
