@@ -1,23 +1,26 @@
 // OAI 加载节点的缩放方式联动
-// resize_mode 二选一：选中"按倍数缩放"时灰掉 max_size，选中"按最长边限制"时灰掉 scale_by，
-// 避免两个参数同时可编辑造成误解。
+// resize_mode 决定第一步缩放的方式，只有对应的参数可用，其余置灰；
+// multiple 是独立的第二步对齐，任何时候都可用（0 = 不对齐）。
 import { app } from "../../scripts/app.js";
 
-const MODE_BY_FACTOR = "按倍数缩放";
-const CONTROLS = {
-  OAILoadImage: { byFactor: "scale_by", byMaxSize: "max_size" },
-  OAILoadVideo: { byFactor: "scale_by", byMaxSize: "max_size" },
+const MODE_INPUTS = {
+  "按最长边限制": ["max_size"],
+  "按倍数缩放": ["scale_by"],
+  "按总像素缩放": ["megapixels"],
+  "保持原尺寸": [],
 };
+const FACTOR_INPUTS = ["max_size", "scale_by", "megapixels"];
+const NODES = ["OAILoadImage", "OAILoadVideo"];
 
-function syncWidgets(node, config) {
+function syncWidgets(node) {
   const modeWidget = node.widgets?.find((w) => w.name === "resize_mode");
   if (!modeWidget) return;
   const apply = () => {
-    const byFactor = modeWidget.value === MODE_BY_FACTOR;
-    const factor = node.widgets?.find((w) => w.name === config.byFactor);
-    const maxSize = node.widgets?.find((w) => w.name === config.byMaxSize);
-    if (factor) factor.disabled = !byFactor;
-    if (maxSize) maxSize.disabled = byFactor;
+    const enabled = MODE_INPUTS[modeWidget.value] ?? [];
+    for (const name of FACTOR_INPUTS) {
+      const widget = node.widgets?.find((w) => w.name === name);
+      if (widget) widget.disabled = !enabled.includes(name);
+    }
     node.setDirtyCanvas?.(true, true);
   };
   if (modeWidget.__oaiWrapped) return;
@@ -34,12 +37,11 @@ function syncWidgets(node, config) {
 app.registerExtension({
   name: "OAI.ResizeModeSwitch",
   async beforeRegisterNodeDef(nodeType, nodeData) {
-    const config = CONTROLS[nodeData.name];
-    if (!config) return;
+    if (!NODES.includes(nodeData.name)) return;
     const onNodeCreated = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function () {
       const result = onNodeCreated?.apply(this, arguments);
-      syncWidgets(this, config);
+      syncWidgets(this);
       return result;
     };
   },
